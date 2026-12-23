@@ -159,18 +159,21 @@ function poukaz(n) {
     obrazovka(`${snih()}<h1>${n === 1 ? 'Máš to! Všechny dvojice.' : 'Druhý dárek je tvůj!'}</h1>${darek(n)}<p class="hlaska">Klepni na dárek</p>`);
     return rozbalovani(n);
   }
-  const { obraz, url, soubor, odkaz } = poukazy[n - 1];
+  const p = poukazy[n - 1], { obraz, odkaz } = p;
   const dal = stav.barak === 7 ? 'Druhý poukaz' : stav.barak ? 'Pokračovat ve hře' : 'Další hry';
   obrazovka(`${snih()}<h1>${n === 1 ? 'Tady je tvůj dárek.' : 'A tady je ten druhý!'}</h1>
     <img class="poukaz" src="${obraz}" alt="Vánoční poukaz">
-    <div class="rada"><a class="tlacitko" style="flex:1" href="${url}" download="${soubor.name}">Stáhnout</a><button id="poslat" style="flex:1">Poslat mailem</button></div>
+    <div class="rada"><a class="tlacitko" style="flex:1" href="${p.url}" download="${p.soubor.name}">Stáhnout</a><button id="poslat" style="flex:1">Poslat mailem</button></div>
     ${odkaz ? `<a class="tlacitko tiche" href="${esc(odkaz.url)}" target="_blank" rel="noopener">${esc(odkaz.text)}</a>` : ''}
     <p class="hlaska" role="status"></p>
     <div class="dole sloupec">${n === 2
       ? '<button id="prvni" class="tiche">První poukaz</button><button id="znovu" class="tiche">Postavit barák znovu</button>'
       : stav.utekl || stav.barak ? `<button id="dal" class="velke">${dal}</button>`
       : `<div class="utek"><button class="darek druhy" aria-label="Chytit dárek">${KRABICE}<span class="nohy"></span></button><p>Co to jeee? Že by další dárek?</p></div>`}</div>`);
+  // Až po klepnutí: PDF mohlo mezitím dorazit na pozadí.
+  $('a[download]').onclick = e => { e.currentTarget.href = p.url; e.currentTarget.download = p.soubor.name; };
   $('#poslat').onclick = async () => {
+    const { soubor } = p;
     if (navigator.canShare?.({ files: [soubor] })) {
       $('.hlaska').textContent = 'V nabídce vyber Gmail nebo jinou poštu.';
       try { await navigator.share({ files: [soubor], title: 'Vánoční poukaz', ...(odkaz && { text: odkaz.url }) }); return; }
@@ -214,6 +217,16 @@ function finale() {
   rozbalovani(2);
 }
 
+async function naSoubor(data, i) {
+  const b = await (await fetch(data)).blob();
+  const soubor = new File([b], `vanocni-poukaz-${i + 1}.${{ 'image/png': 'png', 'application/pdf': 'pdf' }[b.type] ?? 'jpg'}`, { type: b.type });
+  return { soubor, url: URL.createObjectURL(soubor) };
+}
+async function nactiPdf(klic) {
+  const r = await fetch('voucher.bin', { cache: 'no-cache' });
+  if (!r.ok) throw new Error('voucher ' + r.status);
+  Object.assign(poukazy[1], await naSoubor(await rozsifruj(klic, await r.arrayBuffer()), 1));
+}
 async function nacti() {
   obrazovka(`${snih()}<p class="hlaska" role="status">Chystám dárek…</p>`);
   try {
@@ -223,12 +236,11 @@ async function nacti() {
     const obsah = await rozsifruj(klic, await r.arrayBuffer());
     fotky = obsah.fotky;
     obrazky = [...fotky, ...NAHRADNI.map(([znak, popis]) => ({ znak, popis }))];
-    poukazy = await Promise.all(obsah.poukazy.map(async (obraz, i) => {
-      const b = await (await fetch(obsah.soubory[i] ?? obraz)).blob();
-      const soubor = new File([b], `vanocni-poukaz-${i + 1}.${b.type === 'image/png' ? 'png' : 'jpg'}`, { type: b.type });
-      return { obraz, soubor, url: URL.createObjectURL(soubor), odkaz: obsah.odkazy[i] };
-    }));
+    poukazy = await Promise.all(obsah.poukazy.map(async (obraz, i) =>
+      ({ obraz, odkaz: obsah.odkazy[i], ...await naSoubor(obsah.soubory[i] ?? obraz, i) })));
     uloz({ klic });
+    // Když se nepovede, zůstane ke stažení voucher jako obrázek z balíčku.
+    nactiPdf(klic).catch(console.warn);
   } catch (e) {
     console.warn(e);
     obrazovka(`${snih()}<h1>Dárek se nechce otevřít</h1><p>Zkontroluj internet, nebo znovu načti QR kód z přáníčka.</p><button id="znovu">Zkusit znovu</button>`);

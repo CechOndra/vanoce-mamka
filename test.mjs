@@ -10,6 +10,8 @@ await assert.rejects(rozsifruj('BAECAwQFBgcICQoLDA0ODw', tajne));
 if (existsSync('tisk/klic.txt')) {
   const { fotky, poukazy, odkazy, soubory } = await rozsifruj(readFileSync('tisk/klic.txt', 'utf8').trim(), readFileSync('balicek.bin'));
   assert.equal(poukazy.length, 2);
+  const pdf = await rozsifruj(readFileSync('tisk/klic.txt', 'utf8').trim(), readFileSync('voucher.bin'));
+  assert(pdf.startsWith('data:application/pdf;base64,JVBERi'));
   assert(soubory.length === 2 && soubory.every(s => !s || s.startsWith('data:image/')));
   assert(odkazy.length === 2 && odkazy.every(o => !o || (o.text && o.url.startsWith('https://'))));
   assert(fotky.every(f => f.popis && f.soubor.startsWith('data:image/')));
