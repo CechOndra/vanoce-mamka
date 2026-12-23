@@ -1,0 +1,96 @@
+:root {
+  --inkoust: #16224f; --modrotisk: #24387f; --svetla: #3d56ac; --platno: #f5f7ff;
+  --stuha: #d42f3d; --med: #ffc857; --text: #1a2448;
+}
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--inkoust); -webkit-text-size-adjust: 100%; }
+body {
+  min-height: 100dvh; color: var(--platno); font: 400 1.0625rem/1.5 Commissioner, system-ui, sans-serif;
+  background: radial-gradient(circle, #ffffff1f 1.3px, transparent 1.6px) 0 0 / 22px 22px, var(--inkoust);
+  -webkit-tap-highlight-color: transparent;
+}
+#app {
+  isolation: isolate;
+  width: min(100%, 480px); min-height: 100dvh; margin: auto; display: flex; flex-direction: column; gap: 14px;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+}
+h1, h2 { font: 400 2.5rem/1.08 'Yeseva One', Georgia, serif; text-wrap: balance; }
+h2 { font-size: 1.6rem; }
+p { text-wrap: pretty; }
+button, .tlacitko {
+  font: 600 1.0625rem/1.2 Commissioner, system-ui, sans-serif; color: #fff; background: var(--stuha); border: 0; border-radius: 12px;
+  min-height: 54px; padding: 14px 20px; cursor: pointer; text-align: center; text-decoration: none; touch-action: manipulation;
+  box-shadow: 0 4px 0 #8f1823; transition: transform .1s, box-shadow .1s;
+}
+button:active, .tlacitko:active { transform: translateY(3px); box-shadow: 0 1px 0 #8f1823; }
+:focus-visible { outline: 3px solid var(--med); outline-offset: 3px; }
+a.tlacitko { display: grid; place-items: center; }
+.tiche { background: transparent; box-shadow: none; border: 2px solid #ffffff70; min-height: 48px; padding: 10px 16px; }
+.tiche:active { box-shadow: none; }
+.rada { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.sloupec { display: flex; flex-direction: column; gap: 12px; }
+.dole { margin-top: auto; }
+
+/* Úvod */
+.uvod { flex: 1; display: flex; flex-direction: column; gap: 18px; }
+.uvod h1 { font-size: 3.1rem; }
+.darek { position: relative; width: min(78%, 40dvh); aspect-ratio: 1; margin: auto; border-radius: 18px; background: url(vzor.svg) 0 0 / 50% 50%; box-shadow: 0 18px 40px #0008; }
+.darek::before, .darek::after { content: ''; position: absolute; background: var(--stuha); }
+.darek::before { inset: 0 43%; }
+.darek::after { inset: 43% 0; }
+.darek svg { position: absolute; z-index: 1; width: 56%; left: 22%; top: -20%; }
+
+/* Pexeso */
+.zivoty { display: flex; flex-wrap: wrap; gap: 4px; }
+.zivoty i { width: 17px; height: 17px; border-radius: 50%; background: var(--stuha); border: 2px solid #ff98a0; }
+.zivoty i.pryc { background: transparent; border-color: #ffffff50; }
+.karty { --s: 4; --r: 6; display: grid; grid-template-columns: repeat(var(--s), 1fr); gap: 8px; width: min(100%, calc((100dvh - 215px) * var(--s) / var(--r))); margin: 0 auto; perspective: 900px; }
+.karta { position: relative; aspect-ratio: 1; min-height: 0; padding: 0; background: none; box-shadow: none; transform-style: preserve-3d; transition: transform .35s; }
+.karta:active { box-shadow: none; transform: scale(.96); }
+.karta.lic { transform: rotateY(180deg); }
+.karta > * { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; overflow: hidden; width: 100%; height: 100%; }
+.rub { background: url(vzor.svg) center / cover; border: 2px solid #fff; }
+.licni { transform: rotateY(180deg); background: var(--platno); border: 2px solid #fff; object-fit: cover; display: grid; place-items: center; font-size: 2.6rem; }
+.karta.mam .licni { border: 4px solid var(--med); }
+.karta.vedle { animation: vedle .4s; }
+@keyframes vedle { 25% { translate: -5px } 50% { translate: 5px } 75% { translate: -3px } }
+.hlaska { min-height: 1.5em; text-align: center; font-weight: 600; }
+
+/* Okno s PINem */
+dialog { margin: auto; width: min(92vw, 400px); border: 0; border-radius: 18px; padding: 24px; color: var(--text); background: var(--platno); }
+dialog[open] { display: flex; flex-direction: column; gap: 14px; }
+dialog::backdrop { background: #0a1130c4; }
+dialog .tiche { color: var(--text); border-color: #1a244860; }
+.pin { font: 700 2.2rem/1 Commissioner, monospace; letter-spacing: .5em; text-indent: .5em; text-align: center; width: 100%; padding: 14px 0; border: 2px solid var(--modrotisk); border-radius: 12px; color: var(--text); background: #fff; }
+.chyba { color: #ad1c29; font-weight: 600; min-height: 1.5em; }
+
+/* Poukaz */
+.poukaz { width: 100%; max-height: 58dvh; object-fit: contain; border-radius: 10px; }
+
+/* Barák */
+.scena { width: calc(100% + 32px); margin: -16px -16px 0; display: block; }
+.postup { display: flex; gap: 6px; }
+.postup i { flex: 1; height: 7px; border-radius: 4px; background: #ffffff38; }
+.postup i.ano { background: var(--med); }
+.bublina { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: end; }
+.bublina svg { width: 84px; }
+.bublina div { background: var(--platno); color: var(--text); border-radius: 14px 14px 14px 2px; padding: 12px 14px; min-height: 96px; }
+.bublina b { display: block; color: #ad1c29; }
+.plocha { width: 100%; max-height: calc(100dvh - 300px); min-height: 260px; margin: auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+.kus { cursor: pointer; transition: transform .55s ease-in, opacity .55s; }
+.trubka { cursor: pointer; }
+.trubka > g { transition: transform .18s; transform-origin: center; transform-box: fill-box; }
+.mistnost { cursor: pointer; }
+.mistnost rect { transition: fill .25s; }
+.barvy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.barvy button { color: var(--text); box-shadow: none; border: 4px solid transparent; }
+.barvy button[aria-pressed=true] { border-color: #fff; outline: 3px solid var(--stuha); }
+.volba { display: grid; grid-template-columns: 76px 1fr; gap: 14px; align-items: center; text-align: left; background: var(--platno); color: var(--text); box-shadow: 0 4px 0 #8794c4; padding: 10px 14px; font-weight: 400; line-height: 1.4; }
+.volba:active { box-shadow: 0 1px 0 #8794c4; }
+.volba svg { width: 76px; }
+.volba b { display: block; }
+
+.snih { z-index: -1; position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.snih i { position: absolute; top: -12px; width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: .75; animation: pada linear infinite; }
+@keyframes pada { to { transform: translate(30px, 105vh); } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition-duration: .01ms !important; } .snih { display: none; } }
