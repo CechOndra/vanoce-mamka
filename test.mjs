@@ -1,10 +1,17 @@
 // Spuštění: node test.mjs
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as L from './logika.js';
-import { FOTKY, POUKAZY } from './config.js';
+import { zasifruj, rozsifruj } from './sifra.js';
 
-for (const f of [...POUKAZY, ...FOTKY.map(f => f.soubor)]) assert(existsSync(f), 'chybí soubor ' + f);
+const zkouska = 'AAECAwQFBgcICQoLDA0ODw', tajne = await zasifruj(zkouska, { a: 'ěšč' });
+assert.deepEqual(await rozsifruj(zkouska, tajne), { a: 'ěšč' });
+await assert.rejects(rozsifruj('BAECAwQFBgcICQoLDA0ODw', tajne));
+if (existsSync('tisk/klic.txt')) {
+  const { fotky, poukazy } = await rozsifruj(readFileSync('tisk/klic.txt', 'utf8').trim(), readFileSync('balicek.bin'));
+  assert.equal(poukazy.length, 2);
+  assert(fotky.every(f => f.popis && f.soubor.startsWith('data:image/')));
+}
 assert.deepEqual(L.DOMY.filter(d => !L.vada(d)).map(d => d.id), ['modry']);
 
 for (let i = 0; i < 30; i++) {

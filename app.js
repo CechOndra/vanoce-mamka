@@ -1,4 +1,4 @@
-import { FOTKY, POUKAZY } from './config.js';
+import { rozsifruj } from './sifra.js';
 import { UROVNE, michej } from './logika.js';
 import { barak } from './barak.js';
 import { scena } from './obrazky.js';
@@ -8,8 +8,8 @@ const okno = document.getElementById('okno');
 const KLIC = 'vanoce-mamka';
 // Adresa s ?reset začne úplně od začátku (na zkoušení).
 if (new URLSearchParams(location.search).has('reset')) {
-  localStorage.removeItem(KLIC);
-  history.replaceState(null, '', location.pathname);
+  localStorage.setItem(KLIC, JSON.stringify({ klic: JSON.parse(localStorage.getItem(KLIC) ?? '{}').klic }));
+  history.replaceState(null, '', location.pathname + location.hash);
 }
 const stav = { uroven: 0, vyhra: false, barak: 0, otevreno: 0, utekl: false, ...JSON.parse(localStorage.getItem(KLIC) ?? '{}') };
 const uloz = zmena => localStorage.setItem(KLIC, JSON.stringify(Object.assign(stav, zmena)));
@@ -17,7 +17,7 @@ const $ = (s, kde = app) => kde.querySelector(s);
 const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
 
 const NAHRADNI = [['🎄', 'Stromeček'], ['🧣', 'Šála'], ['☕', 'Hrnek'], ['🕯️', 'Svíčka'], ['📚', 'Knížka'], ['🧦', 'Ponožky'], ['🍪', 'Cukroví'], ['💐', 'Kytka'], ['🫖', 'Konvička'], ['🧤', 'Rukavice'], ['💍', 'Prstýnek'], ['🍷', 'Víno']];
-const obrazky = [...FOTKY, ...NAHRADNI.map(([znak, popis]) => ({ znak, popis }))];
+let fotky, poukazy, obrazky;
 
 function obrazovka(html) {
   app.innerHTML = html;
@@ -29,7 +29,7 @@ const snih = () => `<div class="snih" aria-hidden="true">${Array.from({ length: 
 }).join('')}</div>`;
 
 const KRABICE = `<span class="telo"></span><span class="viko"><svg viewBox="0 0 100 48"><g fill="var(--masle)" stroke="#0004" stroke-width="2"><path d="M50 38C20 0 0 12 6 28s28 14 44 10zM50 38C80 0 100 12 94 28s-28 14-44 10z"/><rect x="42" y="28" width="16" height="17" rx="5"/></g></svg></span>`;
-const darek = n => `<button class="darek zavreny ${n === 2 ? 'druhy' : ''}" aria-label="Rozbalit dárek"><img src="${POUKAZY[n - 1]}" alt="">${KRABICE}</button>`;
+const darek = n => `<button class="darek zavreny ${n === 2 ? 'druhy' : ''}" aria-label="Rozbalit dárek"><img src="${poukazy[n - 1].url}" alt="">${KRABICE}</button>`;
 function rozbalovani(n) {
   const el = $('.darek');
   el.onclick = () => {
@@ -60,7 +60,7 @@ function uvod() {
 
 function pexeso() {
   const u = UROVNE[stav.uroven];
-  const karty = michej(michej(obrazky.slice(0, Math.max(u.paru, FOTKY.length))).slice(0, u.paru).flatMap(o => [o, o]));
+  const karty = michej(michej(obrazky.slice(0, Math.max(u.paru, fotky.length))).slice(0, u.paru).flatMap(o => [o, o]));
   let zivoty = u.zivotu, nalezeno = 0, prvni = null, zamek = false;
   obrazovka(`<div class="rada"><h2>Najdi dvojice</h2><button id="pomoc" class="tiche">Pomoc</button></div>
     <div class="rada"><div class="zivoty" role="img"></div><span id="pocet"></span></div>
@@ -156,27 +156,26 @@ function poukaz(n) {
     obrazovka(`${snih()}<h1>${n === 1 ? 'Máš to! Všechny dvojice.' : 'Druhý dárek je tvůj!'}</h1>${darek(n)}<p class="hlaska">Klepni na dárek</p>`);
     return rozbalovani(n);
   }
-  const POUKAZ = POUKAZY[n - 1];
-  const jmeno = `vanocni-poukaz-${n}.` + POUKAZ.split('.').pop();
+  const { url, soubor } = poukazy[n - 1];
   const dal = stav.barak === 7 ? 'Druhý poukaz' : stav.barak ? 'Pokračovat ve hře' : 'Další hry';
   obrazovka(`${snih()}<h1>${n === 1 ? 'Tady je tvůj dárek.' : 'A tady je ten druhý!'}</h1>
-    <img class="poukaz" src="${POUKAZ}" alt="Vánoční poukaz">
-    <div class="rada"><a class="tlacitko" style="flex:1" href="${POUKAZ}" download="${jmeno}">Stáhnout</a><button id="poslat" style="flex:1">Poslat mailem</button></div>
+    <img class="poukaz" src="${url}" alt="Vánoční poukaz">
+    <div class="rada"><a class="tlacitko" style="flex:1" href="${url}" download="${soubor.name}">Stáhnout</a><button id="poslat" style="flex:1">Poslat mailem</button></div>
     <p class="hlaska" role="status"></p>
     <div class="dole sloupec">${n === 2
       ? '<button id="prvni" class="tiche">První poukaz</button><button id="znovu" class="tiche">Postavit barák znovu</button>'
       : stav.utekl || stav.barak ? `<button id="dal" class="velke">${dal}</button>`
       : `<div class="utek"><button class="darek druhy" aria-label="Chytit dárek">${KRABICE}<span class="nohy"></span></button><p>Co to jeee? Že by další dárek?</p></div>`}</div>`);
-  // Soubor se načte předem, sdílení se musí spustit hned po klepnutí.
-  let soubor;
-  fetch(POUKAZ).then(r => r.ok && r.blob()).then(b => { if (b) soubor = new File([b], jmeno, { type: b.type }); }).catch(() => {});
   $('#poslat').onclick = async () => {
-    if (soubor && navigator.canShare?.({ files: [soubor] })) {
+    if (navigator.canShare?.({ files: [soubor] })) {
       $('.hlaska').textContent = 'V nabídce vyber Gmail nebo jinou poštu.';
       try { await navigator.share({ files: [soubor], title: 'Vánoční poukaz' }); return; }
       catch (e) { if (e.name === 'AbortError') return; }
     }
-    location.href = `mailto:?subject=${encodeURIComponent('Vánoční poukaz')}&body=${encodeURIComponent('Můj poukaz: ' + new URL(POUKAZ, location.href))}`;
+    // Odkaz mailto neumí přílohu, tak se poukaz stáhne a přiloží ručně.
+    $('a[download]').click();
+    $('.hlaska').textContent = 'Poukaz je stažený, přilož ho k mailu.';
+    location.href = `mailto:?subject=${encodeURIComponent('Vánoční poukaz')}`;
   };
   if (n === 2) {
     $('#prvni').onclick = () => poukaz(1);
@@ -210,4 +209,29 @@ function finale() {
     <p>Byt je prodaný, barák opravený a mamka šťastná. A hele, kdo na ni čeká pod stromečkem!</p>${darek(2)}<p class="hlaska">Chyť ho, než zase uteče</p>`);
   rozbalovani(2);
 }
-uvod();
+
+async function nacti() {
+  obrazovka(`${snih()}<p class="hlaska" role="status">Chystám dárek…</p>`);
+  try {
+    const klic = location.hash.slice(1) || stav.klic;
+    const r = await fetch('balicek.bin', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('balíček ' + r.status);
+    const obsah = await rozsifruj(klic, await r.arrayBuffer());
+    fotky = obsah.fotky;
+    obrazky = [...fotky, ...NAHRADNI.map(([znak, popis]) => ({ znak, popis }))];
+    poukazy = await Promise.all(obsah.poukazy.map(async (data, i) => {
+      const b = await (await fetch(data)).blob();
+      const soubor = new File([b], `vanocni-poukaz-${i + 1}.${b.type === 'image/png' ? 'png' : 'jpg'}`, { type: b.type });
+      return { soubor, url: URL.createObjectURL(soubor) };
+    }));
+    uloz({ klic });
+  } catch (e) {
+    console.warn(e);
+    obrazovka(`${snih()}<h1>Dárek se nechce otevřít</h1><p>Zkontroluj internet, nebo znovu načti QR kód z přáníčka.</p><button id="znovu">Zkusit znovu</button>`);
+    $('#znovu').onclick = () => location.reload();
+    onhashchange = () => location.reload();
+    return;
+  }
+  uvod();
+}
+nacti();
