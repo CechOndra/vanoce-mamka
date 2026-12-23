@@ -16,13 +16,15 @@ export function michej(pole) {
 }
 const nahodne = n => Math.floor(Math.random() * n);
 
-// ---- Cedulky na domech: pravdu má právě jedna ----
+// ---- Dům podle přání: zahrada, půda a cena do rozpočtu ----
+export const ROZPOCET = 3000000;
 export const DOMY = [
-  { id: 'cerveny', nazev: 'Červený', cedulka: 'Zdravé základy mám já.', plati: z => z === 'cerveny' },
-  { id: 'modry', nazev: 'Modrý', cedulka: 'Já zdravé základy nemám.', plati: z => z !== 'modry' },
-  { id: 'zeleny', nazev: 'Zelený', cedulka: 'Červený dům je zdravé nemá.', plati: z => z !== 'cerveny' },
+  { id: 'cerveny', nazev: 'Červený', cena: 2400000, popis: 'Velká zahrada. Půda žádná, má rovnou střechu.', zahrada: true, puda: false },
+  { id: 'zeleny', nazev: 'Zelený', cena: 3400000, popis: 'Krásná zahrada i prostorná půda.', zahrada: true, puda: true },
+  { id: 'modry', nazev: 'Modrý', cena: 2900000, popis: 'Zarostlá zahrada, půda plná krámů. Chce opravit.', zahrada: true, puda: true },
+  { id: 'zluty', nazev: 'Žlutý', cena: 2700000, popis: 'Suchá půda. Místo zahrady parkoviště.', zahrada: false, puda: true },
 ];
-export const zdravyDum = () => DOMY.filter(d => DOMY.filter(x => x.plati(d.id)).length === 1).map(d => d.id);
+export const vada = d => !d.zahrada ? 'Tady není zahrada.' : !d.puda ? 'Tady chybí půda.' : d.cena > ROZPOCET ? 'Tenhle je moc drahý.' : '';
 
 // ---- Nábytek: každý kus jde vynést jen svým směrem ----
 export const SMERY = [[0, -1], [1, 0], [0, 1], [-1, 0]];

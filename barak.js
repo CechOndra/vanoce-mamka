@@ -2,11 +2,11 @@ import * as L from './logika.js';
 import { postava, jmeno, scena, domek, nabytek } from './obrazky.js';
 
 const cekej = ms => new Promise(r => setTimeout(r, ms));
-const kc = n => n.toLocaleString('cs-CZ') + ' Kč';
+const kc = n => n.toLocaleString('cs-CZ') + '\u00a0Kč';
 
 const KAPITOLY = [
   { nazev: 'Koupit barák', hra: hraDum,
-    uvod: [['mamka', 'V paneláku už je mi těsno. Chci barák, zahradu a klid.'], ['jitka', 'Tady vedle stojí tři. Dva mají ve sklepě vodu, jeden je zdravý. Jen nesmím říct který.'], ['jitka', 'Banka vám půjčí, než prodáte byt. Tak si dobře vyberte!']],
+    uvod: [['mamka', 'V paneláku už je mi těsno. Chci barák, zahradu a klid.'], ['jitka', 'Mám pro vás čtyři domy. Každý je krásný! Teda… skoro každý má nějaký háček.'], ['jitka', 'Banka vám půjčí, než prodáte byt. Tak si dobře vyberte!']],
     konec: [['jitka', 'Gratuluju! Chce to jen trochu lásky. A nové úplně všechno.'], ['mamka', 'Hlavně že je můj.']] },
   { nazev: 'Vynosit nábytek', hra: hraNabytek,
     uvod: [['vomacka', 'Zdravím, sousedko! Po dědkovi Hrubým tam zbylo nábytku, že se tam nedá hnout.'], ['vomacka', 'Každý kus projde jen jedním směrem. Když to vezmete ve špatném pořadí, schytají to záda.']],
@@ -28,7 +28,7 @@ const KAPITOLY = [
     konec: [['par', 'Děkujeme! Dětský pokoj uděláme tam, kde jste měla kytky.'], ['mamka', `Banka splacená a ještě mi zbylo ${kc(300000)}. Já snad pojedu k moři!`]] },
 ];
 
-export async function barak(root, { od, uloz, snih, poukaz, znovu }) {
+export async function barak(root, { od, uloz, finale }) {
   const postup = n => `<div class="postup" role="img" aria-label="Hotovo ${n} ze 7">${KAPITOLY.map((_, i) => `<i class="${i < n ? 'ano' : ''}"></i>`).join('')}</div>`;
   const klik = () => new Promise(r => { root.querySelector('.dal').onclick = r; });
 
@@ -49,12 +49,7 @@ export async function barak(root, { od, uloz, snih, poukaz, znovu }) {
     uloz(n + 1);
     await mluv(n + 1, k.konec, n === 6 ? 'Domů!' : 'Dál');
   }
-  root.innerHTML = `${snih()}${scena(7)}<h1>Doma je doma.</h1>
-    <p>Byt je prodaný, barák opravený a v kamnech praská. Mamka sedí u okna s kafem a je šťastná.</p><p>Veselé Vánoce, mami!</p>
-    <div class="sloupec dole"><button class="muj">Můj poukaz</button><button class="znovu tiche">Postavit barák znovu</button></div>`;
-  root.querySelector('.muj').onclick = poukaz;
-  root.querySelector('.znovu').onclick = znovu;
-  scrollTo(0, 0);
+  finale();
 }
 
 // Společný rámeček minihry. `vyhra` se dá zavolat vícekrát, počítá se jen poprvé.
@@ -89,15 +84,14 @@ const bod = (svg, e) => {
 };
 
 function hraDum(r) {
-  const barvy = { cerveny: '#d42f3d', modry: '#2f62b5', zeleny: '#3f8f4a' };
-  r.navod('Na každém domě visí cedulka. Pravdu má jen jedna z nich. Který dům má zdravé základy?');
-  r.hriste.innerHTML = L.DOMY.map(d => `<button class="volba" data-id="${d.id}">${domek(barvy[d.id])}<span><b>${d.nazev} dům</b>„${d.cedulka}“</span></button>`).join('');
+  const barvy = { cerveny: '#d42f3d', modry: '#2f62b5', zeleny: '#3f8f4a', zluty: '#e0a21b' };
+  r.navod(`Mamka chce zahradu, půdu a cenu do ${kc(L.ROZPOCET)}. Který dům splní všechno?`);
+  r.hriste.innerHTML = L.DOMY.map((d, i) => `<button class="volba" data-i="${i}">${domek(barvy[d.id], d.puda)}<span><b>${d.nazev}, ${kc(d.cena)}</b>${d.popis}</span></button>`).join('');
   r.hriste.onclick = e => {
-    const id = e.target.closest('.volba')?.dataset.id;
-    if (!id || r.konec) return;
-    if (L.zdravyDum().includes(id)) return r.vyhra('Sucho jako v peřince. Kupujeme!');
-    const pravd = L.DOMY.filter(d => d.plati(id)).length;
-    r.rekni(`Ve sklepě plavou kachny. Kdyby byl zdravý tenhle, měly by pravdu ${pravd} cedulky, ne jedna.`);
+    const d = L.DOMY[e.target.closest('.volba')?.dataset.i];
+    if (!d || r.konec) return;
+    if (L.vada(d)) return r.rekni(`${L.vada(d)} Zkus jiný.`);
+    r.vyhra('To je on. Kupujeme!');
   };
 }
 

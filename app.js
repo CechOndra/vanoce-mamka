@@ -1,6 +1,7 @@
-import { FOTKY, POUKAZ } from './config.js';
+import { FOTKY, POUKAZY } from './config.js';
 import { UROVNE, michej } from './logika.js';
 import { barak } from './barak.js';
+import { scena } from './obrazky.js';
 
 const app = document.getElementById('app');
 const okno = document.getElementById('okno');
@@ -10,7 +11,7 @@ if (new URLSearchParams(location.search).has('reset')) {
   localStorage.removeItem(KLIC);
   history.replaceState(null, '', location.pathname);
 }
-const stav = { uroven: 0, vyhra: false, barak: 0, ...JSON.parse(localStorage.getItem(KLIC) ?? '{}') };
+const stav = { uroven: 0, vyhra: false, barak: 0, otevreno: 0, utekl: false, ...JSON.parse(localStorage.getItem(KLIC) ?? '{}') };
 const uloz = zmena => localStorage.setItem(KLIC, JSON.stringify(Object.assign(stav, zmena)));
 const $ = (s, kde = app) => kde.querySelector(s);
 const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
@@ -27,18 +28,34 @@ const snih = () => `<div class="snih" aria-hidden="true">${Array.from({ length: 
   return `<i style="left:${Math.random() * 100}%;scale:${0.4 + Math.random()};animation-duration:${t}s;animation-delay:-${Math.random() * t}s"></i>`;
 }).join('')}</div>`;
 
+const KRABICE = `<span class="telo"></span><span class="viko"><svg viewBox="0 0 100 48"><g fill="var(--masle)" stroke="#0004" stroke-width="2"><path d="M50 38C20 0 0 12 6 28s28 14 44 10zM50 38C80 0 100 12 94 28s-28 14-44 10z"/><rect x="42" y="28" width="16" height="17" rx="5"/></g></svg></span>`;
+const darek = n => `<button class="darek zavreny ${n === 2 ? 'druhy' : ''}" aria-label="Rozbalit dárek"><img src="${POUKAZY[n - 1]}" alt="">${KRABICE}</button>`;
+function rozbalovani(n) {
+  const el = $('.darek');
+  el.onclick = () => {
+    el.onclick = null;
+    el.classList.replace('zavreny', 'otevreny');
+    navigator.vibrate?.([40, 60, 120]);
+    uloz({ otevreno: Math.max(stav.otevreno, n) });
+    setTimeout(() => el.isConnected && poukaz(n), 2300);
+  };
+}
+
 function uvod() {
   obrazovka(`${snih()}<section class="uvod">
     <h1>Veselé Vánoce, mami!</h1>
-    <div class="darek" aria-hidden="true"><svg viewBox="0 0 100 60"><g fill="#d42f3d" stroke="#8f1823" stroke-width="2"><path d="M50 38C20 0 0 12 6 28s28 14 44 10zM50 38C80 0 100 12 94 28s-28 14-44 10z"/><rect x="42" y="28" width="16" height="17" rx="5"/></g></svg></div>
+    <div class="darek" aria-hidden="true">${KRABICE}</div>
     ${stav.vyhra
       ? `<p>Poukaz už je tvůj. Můžeš se k němu kdykoliv vrátit, nebo hrát dál.</p>
-         <div class="sloupec"><button id="poukaz">Můj poukaz</button><button id="barak">${stav.barak ? 'Pokračovat ve hře' : 'Další úroveň'}</button><button id="hrat" class="tiche">Pexeso znovu</button></div>`
+         <div class="sloupec"><button id="poukaz">Můj poukaz</button>${stav.barak === 7 || stav.otevreno > 1 ? '<button id="druhy">Druhý poukaz</button>' : ''}${stav.barak === 7 ? '' : `<button id="barak">${stav.barak ? 'Pokračovat ve hře' : 'Další hry'}</button>`}<button id="hrat" class="tiche">Pexeso znovu</button></div>`
       : `<p>Uvnitř je dárek, ale nedá se zadarmo. Najdi v pexesu všechny dvojice dřív, než ti dojdou životy.</p>
          <button id="hrat">Rozbalit</button>`}
   </section>`);
   $('#hrat').onclick = pexeso;
-  if (stav.vyhra) { $('#poukaz').onclick = poukaz; $('#barak').onclick = hrajBarak; }
+  if (!stav.vyhra) return;
+  $('#poukaz').onclick = () => poukaz(1);
+  if ($('#druhy')) $('#druhy').onclick = () => poukaz(2);
+  if ($('#barak')) $('#barak').onclick = hrajBarak;
 }
 
 function pexeso() {
@@ -75,7 +92,7 @@ function pexeso() {
       [a, i].forEach(j => prvky[j].classList.add('mam'));
       $('.hlaska').textContent = karty[i].popis;
       prekresli();
-      if (nalezeno === u.paru) { zamek = true; uloz({ vyhra: true }); setTimeout(() => deska.isConnected && poukaz(), 1400); }
+      if (nalezeno === u.paru) { zamek = true; uloz({ vyhra: true }); setTimeout(() => deska.isConnected && poukaz(1), 1400); }
       return;
     }
     zamek = true;
@@ -133,13 +150,23 @@ function pomoc(poProhre = false) {
   };
 }
 
-function poukaz() {
-  const jmeno = 'vanocni-poukaz.' + POUKAZ.split('.').pop();
-  obrazovka(`${snih()}<h1>Máš to! Tady je tvůj dárek.</h1>
+// n = 1 za pexeso, 2 za barák. Poprvé se poukaz musí rozbalit.
+function poukaz(n) {
+  if (stav.otevreno < n) {
+    obrazovka(`${snih()}<h1>${n === 1 ? 'Máš to! Všechny dvojice.' : 'Druhý dárek je tvůj!'}</h1>${darek(n)}<p class="hlaska">Klepni na dárek</p>`);
+    return rozbalovani(n);
+  }
+  const POUKAZ = POUKAZY[n - 1];
+  const jmeno = `vanocni-poukaz-${n}.` + POUKAZ.split('.').pop();
+  const dal = stav.barak === 7 ? 'Druhý poukaz' : stav.barak ? 'Pokračovat ve hře' : 'Další hry';
+  obrazovka(`${snih()}<h1>${n === 1 ? 'Tady je tvůj dárek.' : 'A tady je ten druhý!'}</h1>
     <img class="poukaz" src="${POUKAZ}" alt="Vánoční poukaz">
-    <div class="sloupec dole"><div class="rada"><a class="tlacitko" style="flex:1" href="${POUKAZ}" download="${jmeno}">Stáhnout</a><button id="poslat" style="flex:1">Poslat e-mailem</button></div>
+    <div class="rada"><a class="tlacitko" style="flex:1" href="${POUKAZ}" download="${jmeno}">Stáhnout</a><button id="poslat" style="flex:1">Poslat mailem</button></div>
     <p class="hlaska" role="status"></p>
-    <button id="dal" class="tiche">${stav.barak ? 'Pokračovat ve hře' : 'Další úroveň'}</button></div>`);
+    <div class="dole sloupec">${n === 2
+      ? '<button id="prvni" class="tiche">První poukaz</button><button id="znovu" class="tiche">Postavit barák znovu</button>'
+      : stav.utekl || stav.barak ? `<button id="dal" class="velke">${dal}</button>`
+      : `<div class="utek"><button class="darek druhy" aria-label="Chytit dárek">${KRABICE}<span class="nohy"></span></button><p>Co to jeee? Že by další dárek?</p></div>`}</div>`);
   // Soubor se načte předem, sdílení se musí spustit hned po klepnutí.
   let soubor;
   fetch(POUKAZ).then(r => r.ok && r.blob()).then(b => { if (b) soubor = new File([b], jmeno, { type: b.type }); }).catch(() => {});
@@ -151,14 +178,36 @@ function poukaz() {
     }
     location.href = `mailto:?subject=${encodeURIComponent('Vánoční poukaz')}&body=${encodeURIComponent('Můj poukaz: ' + new URL(POUKAZ, location.href))}`;
   };
-  $('#dal').onclick = hrajBarak;
+  if (n === 2) {
+    $('#prvni').onclick = () => poukaz(1);
+    $('#znovu').onclick = () => { uloz({ barak: 0 }); hrajBarak(); };
+  } else if ($('#dal')) {
+    $('#dal').onclick = () => stav.barak === 7 ? poukaz(2) : hrajBarak();
+  } else {
+    const utek = $('.utek');
+    const zdrhej = () => {
+      if (!utek.isConnected || utek.classList.contains('bezi')) return;
+      utek.classList.add('bezi');
+      uloz({ utekl: true });
+      setTimeout(() => {
+        if (!utek.isConnected) return;
+        utek.outerHTML = '<p class="hlaska">Utekl! Chytíš ho, když zvládneš další hry.</p><button id="dal" class="velke">Další hry</button>';
+        $('#dal').onclick = hrajBarak;
+      }, 1700);
+    };
+    $('.utek .darek').onclick = zdrhej;
+    // Kdyby na něj neklepla, uteče sám.
+    setTimeout(zdrhej, 9000);
+  }
 }
 
 function hrajBarak() {
   obrazovka('<div class="sloupec" id="hra" style="flex:1"></div>');
-  barak($('#hra'), {
-    od: stav.barak, uloz: n => uloz({ barak: n }), snih, poukaz,
-    znovu: () => { uloz({ barak: 0 }); hrajBarak(); },
-  });
+  barak($('#hra'), { od: stav.barak, uloz: n => uloz({ barak: n }), finale });
+}
+function finale() {
+  obrazovka(`${snih()}${scena(7)}<h1>Doma je doma.</h1>
+    <p>Byt je prodaný, barák opravený a mamka šťastná. A hele, kdo na ni čeká pod stromečkem!</p>${darek(2)}<p class="hlaska">Chyť ho, než zase uteče</p>`);
+  rozbalovani(2);
 }
 uvod();

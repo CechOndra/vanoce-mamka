@@ -36,7 +36,7 @@ function hlava(o) {
 }
 export const postava = id => `<svg viewBox="0 0 80 84" aria-hidden="true">${hlava(LIDE[id])}</svg>`;
 
-export const domek = barva => `<svg viewBox="0 0 80 72" aria-hidden="true"><path d="M4 34L40 6L76 34Z" fill="${barva}"/><rect x="12" y="34" width="56" height="34" fill="#e6dcc8"/><rect x="33" y="44" width="14" height="24" fill="${barva}"/><g fill="#7fa3cf" stroke="#fff" stroke-width="2"><rect x="17" y="42" width="11" height="11"/><rect x="52" y="42" width="11" height="11"/></g></svg>`;
+export const domek = (barva, puda) => `<svg viewBox="0 0 80 72" aria-hidden="true"><path d="${puda ? 'M4 34L40 6L76 34Z' : 'M7 26h66v8H7z'}" fill="${barva}"/><rect x="12" y="34" width="56" height="34" fill="#e6dcc8"/><rect x="33" y="44" width="14" height="24" fill="${barva}"/><g fill="#7fa3cf" stroke="#fff" stroke-width="2"><rect x="17" y="42" width="11" height="11"/><rect x="52" y="42" width="11" height="11"/></g></svg>`;
 
 function oknoDomu(x, y, opraveno, sviti) {
   if (!opraveno) return `<rect x="${x}" y="${y}" width="28" height="32" fill="#2d3142"/><g fill="#8a6a48"><rect x="${x - 4}" y="${y + 5}" width="36" height="6" transform="rotate(-9 ${x + 14} ${y + 8})"/><rect x="${x - 4}" y="${y + 19}" width="36" height="6" transform="rotate(7 ${x + 14} ${y + 22})"/></g>`;

@@ -6,5 +6,5 @@ export const FOTKY = [
   // { soubor: 'fotky/01.jpg', popis: 'Svetr od babičky' },
 ];
 
-// Poukaz: obrázek, který si mamka stáhne nebo pošle.
-export const POUKAZ = 'poukaz.png';
+// Poukazy: první je za pexeso, druhý za hru o baráku.
+export const POUKAZY = ['poukaz.png', 'poukaz2.png'];

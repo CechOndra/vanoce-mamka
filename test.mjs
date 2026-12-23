@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import * as L from './logika.js';
-import { FOTKY, POUKAZ } from './config.js';
+import { FOTKY, POUKAZY } from './config.js';
 
-for (const f of [POUKAZ, ...FOTKY.map(f => f.soubor)]) assert(existsSync(f), 'chybí soubor ' + f);
-assert.deepEqual(L.zdravyDum(), ['modry']);
+for (const f of [...POUKAZY, ...FOTKY.map(f => f.soubor)]) assert(existsSync(f), 'chybí soubor ' + f);
+assert.deepEqual(L.DOMY.filter(d => !L.vada(d)).map(d => d.id), ['modry']);
 
 for (let i = 0; i < 30; i++) {
   let kusy = L.vygenerujNabytek();
