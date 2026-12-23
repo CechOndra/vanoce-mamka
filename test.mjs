@@ -8,8 +8,9 @@ const zkouska = 'AAECAwQFBgcICQoLDA0ODw', tajne = await zasifruj(zkouska, { a: '
 assert.deepEqual(await rozsifruj(zkouska, tajne), { a: 'ěšč' });
 await assert.rejects(rozsifruj('BAECAwQFBgcICQoLDA0ODw', tajne));
 if (existsSync('tisk/klic.txt')) {
-  const { fotky, poukazy, odkazy } = await rozsifruj(readFileSync('tisk/klic.txt', 'utf8').trim(), readFileSync('balicek.bin'));
+  const { fotky, poukazy, odkazy, soubory } = await rozsifruj(readFileSync('tisk/klic.txt', 'utf8').trim(), readFileSync('balicek.bin'));
   assert.equal(poukazy.length, 2);
+  assert(soubory.length === 2 && soubory.every(s => !s || s.startsWith('data:image/')));
   assert(odkazy.length === 2 && odkazy.every(o => !o || (o.text && o.url.startsWith('https://'))));
   assert(fotky.every(f => f.popis && f.soubor.startsWith('data:image/')));
 }

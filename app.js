@@ -29,7 +29,7 @@ const snih = () => `<div class="snih" aria-hidden="true">${Array.from({ length: 
 }).join('')}</div>`;
 
 const KRABICE = `<span class="telo"></span><span class="viko"><svg viewBox="0 0 100 48"><g fill="var(--masle)" stroke="#0004" stroke-width="2"><path d="M50 38C20 0 0 12 6 28s28 14 44 10zM50 38C80 0 100 12 94 28s-28 14-44 10z"/><rect x="42" y="28" width="16" height="17" rx="5"/></g></svg></span>`;
-const darek = n => `<button class="darek zavreny ${n === 2 ? 'druhy' : ''}" aria-label="Rozbalit dárek"><img src="${poukazy[n - 1].url}" alt="">${KRABICE}</button>`;
+const darek = n => `<button class="darek zavreny ${n === 2 ? 'druhy' : ''}" aria-label="Rozbalit dárek"><img src="${poukazy[n - 1].obraz}" alt="">${KRABICE}</button>`;
 function rozbalovani(n) {
   const el = $('.darek');
   el.onclick = () => {
@@ -156,10 +156,10 @@ function poukaz(n) {
     obrazovka(`${snih()}<h1>${n === 1 ? 'Máš to! Všechny dvojice.' : 'Druhý dárek je tvůj!'}</h1>${darek(n)}<p class="hlaska">Klepni na dárek</p>`);
     return rozbalovani(n);
   }
-  const { url, soubor, odkaz } = poukazy[n - 1];
+  const { obraz, url, soubor, odkaz } = poukazy[n - 1];
   const dal = stav.barak === 7 ? 'Druhý poukaz' : stav.barak ? 'Pokračovat ve hře' : 'Další hry';
   obrazovka(`${snih()}<h1>${n === 1 ? 'Tady je tvůj dárek.' : 'A tady je ten druhý!'}</h1>
-    <img class="poukaz" src="${url}" alt="Vánoční poukaz">
+    <img class="poukaz" src="${obraz}" alt="Vánoční poukaz">
     <div class="rada"><a class="tlacitko" style="flex:1" href="${url}" download="${soubor.name}">Stáhnout</a><button id="poslat" style="flex:1">Poslat mailem</button></div>
     ${odkaz ? `<a class="tlacitko tiche" href="${esc(odkaz.url)}" target="_blank" rel="noopener">${esc(odkaz.text)}</a>` : ''}
     <p class="hlaska" role="status"></p>
@@ -220,10 +220,10 @@ async function nacti() {
     const obsah = await rozsifruj(klic, await r.arrayBuffer());
     fotky = obsah.fotky;
     obrazky = [...fotky, ...NAHRADNI.map(([znak, popis]) => ({ znak, popis }))];
-    poukazy = await Promise.all(obsah.poukazy.map(async (data, i) => {
-      const b = await (await fetch(data)).blob();
+    poukazy = await Promise.all(obsah.poukazy.map(async (obraz, i) => {
+      const b = await (await fetch(obsah.soubory[i] ?? obraz)).blob();
       const soubor = new File([b], `vanocni-poukaz-${i + 1}.${b.type === 'image/png' ? 'png' : 'jpg'}`, { type: b.type });
-      return { soubor, url: URL.createObjectURL(soubor), odkaz: obsah.odkazy[i] };
+      return { obraz, soubor, url: URL.createObjectURL(soubor), odkaz: obsah.odkazy[i] };
     }));
     uloz({ klic });
   } catch (e) {
