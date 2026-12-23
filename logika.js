@@ -2,9 +2,11 @@
 
 export const UROVNE = [
   { nazev: 'Fakt těžká', paru: 12, sloupcu: 4, zivotu: 8 },
-  { nazev: 'Střední', paru: 10, sloupcu: 4, zivotu: 13, pin: '0000' },
-  { nazev: 'Lehká', paru: 6, sloupcu: 3, zivotu: 15, pin: '1111' },
+  { nazev: 'Střední', paru: 10, sloupcu: 4, zivotu: 8, pin: '0000' },
+  { nazev: 'Lehká', paru: 6, sloupcu: 3, zivotu: 5, pin: '1111' },
 ];
+// V poslední úrovni už není co ulehčit, PIN přidá životy do rozehrané hry.
+export const NAVIC = { pin: '2222', zivotu: 5 };
 
 export function michej(pole) {
   const a = [...pole];

@@ -1,5 +1,5 @@
 import { rozsifruj } from './sifra.js';
-import { UROVNE, michej } from './logika.js';
+import { UROVNE, NAVIC, michej } from './logika.js';
 import { barak } from './barak.js';
 import { scena } from './obrazky.js';
 
@@ -58,10 +58,11 @@ function uvod() {
   if ($('#barak')) $('#barak').onclick = hrajBarak;
 }
 
+let pridejZivoty;
 function pexeso() {
   const u = UROVNE[stav.uroven];
   const karty = michej(michej(obrazky.slice(0, Math.max(u.paru, fotky.length))).slice(0, u.paru).flatMap(o => [o, o]));
-  let zivoty = u.zivotu, nalezeno = 0, prvni = null, zamek = false;
+  let zivoty = u.zivotu, nalezeno = 0, prvni = null, zamek = false, pokracuj = null;
   obrazovka(`<div class="rada"><h2>Najdi dvojice</h2><button id="pomoc" class="tiche">Pomoc</button></div>
     <div class="rada"><div class="zivoty" role="img"></div><span id="pocet"></span></div>
     <div class="karty" style="--s:${u.sloupcu};--r:${karty.length / u.sloupcu}">${karty.map((k, i) =>
@@ -69,11 +70,12 @@ function pexeso() {
         ? `<img class="licni" src="${esc(k.soubor)}" alt="" draggable="false">` : `<span class="licni">${k.znak}</span>`}</button>`).join('')}</div>
     <p class="hlaska" role="status">Obtížnost: ${u.nazev}</p>`);
   const prekresli = () => {
-    $('.zivoty').innerHTML = Array.from({ length: u.zivotu }, (_, i) => `<i class="${i < zivoty ? '' : 'pryc'}"></i>`).join('');
+    $('.zivoty').innerHTML = Array.from({ length: Math.max(u.zivotu, zivoty) }, (_, i) => `<svg viewBox="0 0 24 22" class="${i < zivoty ? '' : 'pryc'}"><path d="M12 20C-5 9 3-2 12 5c9-7 17 4 0 15z"/></svg>`).join('');
     $('.zivoty').ariaLabel = `Zbývá životů: ${zivoty}`;
     $('#pocet').textContent = `${nalezeno} z ${u.paru}`;
   };
   prekresli();
+  pridejZivoty = () => { zivoty += NAVIC.zivotu; prekresli(); pokracuj?.(); pokracuj = null; };
   $('#pomoc').onclick = pomoc;
   const prvky = [...app.querySelectorAll('.karta')];
   const deska = $('.karty');
@@ -102,9 +104,10 @@ function pexeso() {
     setTimeout(() => [a, i].forEach(j => prvky[j].classList.add('vedle')), 350);
     setTimeout(() => {
       if (!deska.isConnected) return;
-      if (!zivoty) return prohra();
-      [a, i].forEach(j => { otoc(j, false); prvky[j].classList.remove('vedle'); });
-      zamek = false;
+      const zpatky = () => { [a, i].forEach(j => { otoc(j, false); prvky[j].classList.remove('vedle'); }); zamek = false; };
+      if (zivoty) return zpatky();
+      pokracuj = zpatky;
+      prohra();
     }, 1100);
   });
 }
@@ -124,13 +127,12 @@ function pomoc(poProhre = false) {
   const dalsi = UROVNE[stav.uroven + 1];
   const zpet = () => poProhre === true ? prohra() : okno.close();
   otevri(`<h2 id="okno-nadpis">Pomoc</h2><p>Obtížnost: <b>${UROVNE[stav.uroven].nazev}</b></p>
-    ${dalsi ? '<button id="zmenit">Změnit obtížnost</button>' : '<p>Lehčí už to nebude. Tohle zvládneš!</p>'}
+    ${dalsi ? '' : '<p>Lehčí už to nebude. Tohle zvládneš!</p>'}<button id="zmenit">${dalsi ? 'Změnit obtížnost' : 'Životy navíc'}</button>
     <button id="zpet" class="tiche">Zpátky ke hře</button>`);
   okno.oncancel = e => { e.preventDefault(); zpet(); };
   $('#zpet', okno).onclick = zpet;
-  if (!dalsi) return;
   $('#zmenit', okno).onclick = () => {
-    otevri(`<h2 id="okno-nadpis">Zadej PIN</h2><p>Lehčí úroveň je zamčená. PIN ví ten, od koho máš dárek.</p>
+    otevri(`<h2 id="okno-nadpis">Zadej PIN</h2><p>${dalsi ? 'Lehčí úroveň je zamčená' : 'Životy navíc jsou zamčené'}. PIN ví ten, od koho máš dárek.</p>
       <input class="pin" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Čtyřmístný PIN">
       <p class="chyba" role="alert"></p><button id="zpet" class="tiche">Zpátky ke hře</button>`);
     $('#zpet', okno).onclick = zpet;
@@ -138,13 +140,14 @@ function pomoc(poProhre = false) {
     pin.focus();
     pin.oninput = () => {
       if (pin.value.length < 4) return;
-      if (pin.value !== dalsi.pin) {
+      if (pin.value !== (dalsi ?? NAVIC).pin) {
         pin.value = '';
         $('.chyba', okno).textContent = 'Tenhle PIN nesedí. Zkus to znovu.';
         return;
       }
-      uloz({ uroven: stav.uroven + 1 });
       okno.close();
+      if (!dalsi) return pridejZivoty();
+      uloz({ uroven: stav.uroven + 1 });
       pexeso();
     };
   };

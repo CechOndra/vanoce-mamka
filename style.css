@@ -68,8 +68,8 @@ a.tlacitko { display: grid; place-items: center; }
 
 /* Pexeso */
 .zivoty { display: flex; flex-wrap: wrap; gap: 4px; }
-.zivoty i { width: 17px; height: 17px; border-radius: 50%; background: var(--stuha); border: 2px solid #ff98a0; }
-.zivoty i.pryc { background: transparent; border-color: #ffffff50; }
+.zivoty svg { width: 23px; height: 21px; fill: var(--stuha); stroke: #ff98a0; stroke-width: 2; }
+.zivoty .pryc { fill: transparent; stroke: #ffffff50; }
 .karty { --s: 4; --r: 6; display: grid; grid-template-columns: repeat(var(--s), 1fr); gap: 8px; width: min(100%, calc((100dvh - 215px) * var(--s) / var(--r))); margin: 0 auto; perspective: 900px; }
 .karta { position: relative; aspect-ratio: 1; min-height: 0; padding: 0; background: none; box-shadow: none; transform-style: preserve-3d; transition: transform .35s; }
 .karta:active { box-shadow: none; transform: scale(.96); }
