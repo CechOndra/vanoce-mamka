@@ -156,11 +156,12 @@ function poukaz(n) {
     obrazovka(`${snih()}<h1>${n === 1 ? 'Máš to! Všechny dvojice.' : 'Druhý dárek je tvůj!'}</h1>${darek(n)}<p class="hlaska">Klepni na dárek</p>`);
     return rozbalovani(n);
   }
-  const { url, soubor } = poukazy[n - 1];
+  const { url, soubor, odkaz } = poukazy[n - 1];
   const dal = stav.barak === 7 ? 'Druhý poukaz' : stav.barak ? 'Pokračovat ve hře' : 'Další hry';
   obrazovka(`${snih()}<h1>${n === 1 ? 'Tady je tvůj dárek.' : 'A tady je ten druhý!'}</h1>
     <img class="poukaz" src="${url}" alt="Vánoční poukaz">
     <div class="rada"><a class="tlacitko" style="flex:1" href="${url}" download="${soubor.name}">Stáhnout</a><button id="poslat" style="flex:1">Poslat mailem</button></div>
+    ${odkaz ? `<a class="tlacitko tiche" href="${esc(odkaz.url)}" target="_blank" rel="noopener">${esc(odkaz.text)}</a>` : ''}
     <p class="hlaska" role="status"></p>
     <div class="dole sloupec">${n === 2
       ? '<button id="prvni" class="tiche">První poukaz</button><button id="znovu" class="tiche">Postavit barák znovu</button>'
@@ -169,7 +170,7 @@ function poukaz(n) {
   $('#poslat').onclick = async () => {
     if (navigator.canShare?.({ files: [soubor] })) {
       $('.hlaska').textContent = 'V nabídce vyber Gmail nebo jinou poštu.';
-      try { await navigator.share({ files: [soubor], title: 'Vánoční poukaz' }); return; }
+      try { await navigator.share({ files: [soubor], title: 'Vánoční poukaz', ...(odkaz && { text: odkaz.url }) }); return; }
       catch (e) { if (e.name === 'AbortError') return; }
     }
     // Odkaz mailto neumí přílohu, tak se poukaz stáhne a přiloží ručně.
@@ -222,7 +223,7 @@ async function nacti() {
     poukazy = await Promise.all(obsah.poukazy.map(async (data, i) => {
       const b = await (await fetch(data)).blob();
       const soubor = new File([b], `vanocni-poukaz-${i + 1}.${b.type === 'image/png' ? 'png' : 'jpg'}`, { type: b.type });
-      return { soubor, url: URL.createObjectURL(soubor) };
+      return { soubor, url: URL.createObjectURL(soubor), odkaz: obsah.odkazy[i] };
     }));
     uloz({ klic });
   } catch (e) {
